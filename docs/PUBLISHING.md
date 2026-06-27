@@ -234,43 +234,105 @@ Option A — Manual:
 4. In your repo Settings → Pages → select `gh-pages` branch → Save
 
 Option B — Automated (recommended):
-Create a GitHub Actions workflow that builds and deploys automatically whenever you push code. Create the file `.github/workflows/deploy.yml`:
 
-```yaml
-name: Deploy to GitHub Pages
-on:
-  push:
-    branches: [main]
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm install
-      - run: npx expo export --platform web
-      - uses: peaceiris/actions-gh-pages@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist
-```
+### What is GitHub Actions?
+GitHub Actions is a free automation service built into GitHub. You write a recipe (called a "workflow") that tells GitHub: "every time I push code, do these steps automatically." It's like having a helper that builds and deploys your app for you — you just push code, and the rest happens on its own.
 
-**Result:** Your game will be live at `https://YOUR_USERNAME.github.io/kids-memory-game`
+### Step 2.1 — Set the Base Path in `app.json`
 
-### Important: Base Path
-For GitHub Pages, you may need to set the base path in `app.json`:
+GitHub Pages serves your site from a subdirectory (e.g., `/kids-memory-game/`), not the root. Without this setting, the app would look for files at the wrong path.
+
+Add `experiments.baseUrl` to your `app.json`:
 
 ```json
 {
   "expo": {
+    ...
     "experiments": {
       "baseUrl": "/kids-memory-game"
     }
   }
 }
 ```
+
+### Step 2.2 — Create the Workflow File
+
+The workflow file lives at `.github/workflows/deploy.yml` in your project. The folder structure matters — GitHub looks for this exact path.
+
+The file has already been created for you. Here's what each part does:
+
+```yaml
+name: Deploy to GitHub Pages       # Name shown in the Actions tab
+
+on:                                 # TRIGGER: when does this run?
+  push:
+    branches: [main]               # → every time you push to "main"
+
+permissions:                        # PERMISSIONS: what can this workflow do?
+  contents: read                   # → read your code
+  pages: write                     # → publish to GitHub Pages
+  id-token: write                  # → prove identity for deployment
+
+jobs:
+  build-and-deploy:                # JOB: a set of steps that run in order
+    runs-on: ubuntu-latest         # → runs on a Linux computer in the cloud
+
+    steps:
+      - Checkout code              # Download your code from GitHub
+      - Setup Node.js              # Install Node.js (like on your PC)
+      - Install dependencies       # Run "npm install"
+      - Build web app              # Run "npx expo export --platform web"
+      - Setup Pages                # Prepare for GitHub Pages
+      - Upload artifact            # Package the dist/ folder
+      - Deploy to GitHub Pages     # Publish the site
+```
+
+### Step 2.3 — Enable GitHub Pages in Your Repository
+
+Before the workflow can deploy, you need to tell GitHub to use Actions as the source for Pages:
+
+1. Go to your repository on GitHub: `https://github.com/YOUR_USERNAME/kids-memory-game`
+2. Click **Settings** (tab at the top, near "Insights")
+3. In the left sidebar, click **Pages**
+4. Under **Source**, select **GitHub Actions** from the dropdown
+5. Click **Save** (if prompted)
+
+### Step 2.4 — Commit and Push to Trigger Deployment
+
+Stage and push all the new files:
+
+```bash
+git add .
+git commit -m "Add GitHub Actions workflow for automated deployment"
+git push
+```
+
+This push to `main` will automatically trigger the workflow.
+
+### Step 2.5 — Watch the Deployment
+
+1. Go to your repository on GitHub
+2. Click the **Actions** tab (near the top, between "Pull requests" and "Projects")
+3. You should see a workflow run in progress with an orange dot
+4. Click on it to watch the steps execute in real-time
+5. When all steps show green checkmarks, your site is deployed!
+
+If a step fails (red X), click on it to see the error message. Common issues:
+- **"Pages not enabled"** → go back to Step 2.3 and make sure Source is set to "GitHub Actions"
+- **Build errors** → check that the app runs locally with `npx expo start --web` first
+
+### Step 2.6 — Visit Your Live Game!
+
+Once the workflow finishes, your game is live at:
+
+```
+https://YOUR_USERNAME.github.io/kids-memory-game
+```
+
+Share this URL with friends and family — anyone can play your game in their browser! No app install needed.
+
+### Making Updates
+From now on, every time you `git push` to main, GitHub will automatically rebuild and redeploy your game. Change a theme, fix a bug, add a feature — push and it's live within a couple of minutes.
 
 ---
 

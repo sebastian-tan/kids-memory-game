@@ -1,0 +1,55 @@
+name: Deploy to GitHub Pages
+
+# When does this run? Every time code is pushed to the "main" branch.
+on:
+  push:
+    branches: [main]
+
+# Grant permission to deploy to GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    # Deploy to the github-pages environment
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      # Step 1: Download your code from the repository
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Step 2: Install Node.js so we can build the app
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Step 3: Install all project dependencies (like npm install on your PC)
+      - name: Install dependencies
+        run: npm install
+
+      # Step 4: Build the web version of the app (creates the dist/ folder)
+      - name: Build web app
+        run: npx expo export --platform web
+
+      # Step 5: Prepare the dist/ folder for GitHub Pages
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+
+      # Step 6: Package the dist/ folder as an artifact for deployment
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      # Step 7: Deploy the artifact to GitHub Pages
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
